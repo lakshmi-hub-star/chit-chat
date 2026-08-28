@@ -1,0 +1,386 @@
+let username = "";
+let currentFriend = "";
+
+let users = [];
+let friends = [];
+let messages = {};
+
+
+/* ELEMENTS */
+
+const loginScreen = document.getElementById("loginScreen");
+const app = document.getElementById("app");
+
+const usernameInput = document.getElementById("usernameInput");
+const joinButton = document.getElementById("joinButton");
+
+const myUsername = document.getElementById("myUsername");
+const myAvatar = document.getElementById("myAvatar");
+
+const friendsList = document.getElementById("friendsList");
+const usersList = document.getElementById("usersList");
+
+const chatTitle = document.getElementById("chatTitle");
+const messagesBox = document.getElementById("messages");
+
+const messageInput = document.getElementById("messageInput");
+const sendButton = document.getElementById("sendButton");
+
+
+/* JOIN */
+
+joinButton.addEventListener("click", join);
+
+usernameInput.addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        join();
+    }
+});
+
+
+function join() {
+
+    const name = usernameInput.value.trim();
+
+    if (name === "") {
+        document.getElementById("loginError").textContent =
+            "Please enter a username.";
+        return;
+    }
+
+    username = name;
+
+    myUsername.textContent = username;
+    myAvatar.textContent = username.charAt(0).toUpperCase();
+
+    users.push(username);
+
+    loginScreen.style.display = "none";
+    app.style.display = "flex";
+
+    renderUsers();
+}
+
+
+/* ADD FRIEND */
+
+document.getElementById("addFriendButton")
+    .addEventListener("click", function() {
+
+        document.getElementById("friendPopup")
+            .style.display = "flex";
+
+        document.getElementById("friendUsername").focus();
+    });
+
+
+document.getElementById("cancelFriendButton")
+    .addEventListener("click", function() {
+
+        document.getElementById("friendPopup")
+            .style.display = "none";
+    });
+
+
+document.getElementById("confirmFriendButton")
+    .addEventListener("click", addFriend);
+
+
+function addFriend() {
+
+    const input =
+        document.getElementById("friendUsername");
+
+    const friendName = input.value.trim();
+
+    const message =
+        document.getElementById("friendMessage");
+
+    if (friendName === "") {
+        message.textContent = "Enter a username.";
+        return;
+    }
+
+    if (friendName.toLowerCase() === username.toLowerCase()) {
+        message.textContent = "You cannot add yourself.";
+        return;
+    }
+
+    if (friends.includes(friendName)) {
+        message.textContent = "Already your friend.";
+        return;
+    }
+
+    friends.push(friendName);
+
+    messages[friendName] = [];
+
+    message.textContent =
+        friendName + " added as a friend!";
+
+    input.value = "";
+
+    renderFriends();
+
+    setTimeout(function() {
+        document.getElementById("friendPopup")
+            .style.display = "none";
+
+        message.textContent = "";
+    }, 800);
+}
+
+
+/* FRIEND LIST */
+
+function renderFriends() {
+
+    friendsList.innerHTML = "";
+
+    if (friends.length === 0) {
+
+        friendsList.innerHTML =
+            '<p class="empty">No friends yet.</p>';
+
+        return;
+    }
+
+    friends.forEach(function(friend) {
+
+        const item = document.createElement("div");
+
+        item.className = "friend";
+
+        if (friend === currentFriend) {
+            item.classList.add("active");
+        }
+
+        item.innerHTML = `
+            <div class="friend-avatar">
+                ${friend.charAt(0).toUpperCase()}
+            </div>
+
+            <span>${escapeHTML(friend)}</span>
+        `;
+
+        item.addEventListener("click", function() {
+            openChat(friend);
+        });
+
+        friendsList.appendChild(item);
+    });
+}
+
+
+/* USERS */
+
+function renderUsers() {
+
+    usersList.innerHTML = "";
+
+    users
+        .filter(function(user) {
+            return user !== username;
+        })
+        .forEach(function(user) {
+
+            const item =
+                document.createElement("div");
+
+            item.className = "online-user";
+
+            item.innerHTML = `
+                <span class="online-dot"></span>
+                <span>${escapeHTML(user)}</span>
+            `;
+
+            usersList.appendChild(item);
+        });
+
+    if (users.length <= 1) {
+        usersList.innerHTML =
+            '<p class="empty">No other users.</p>';
+    }
+}
+
+
+/* OPEN CHAT */
+
+function openChat(friend) {
+
+    currentFriend = friend;
+
+    chatTitle.textContent = friend;
+
+    messageInput.disabled = false;
+    sendButton.disabled = false;
+
+    messageInput.placeholder =
+        "Message " + friend + "...";
+
+    renderMessages();
+    renderFriends();
+
+    messageInput.focus();
+}
+
+
+/* SEND MESSAGE */
+
+sendButton.addEventListener("click", sendMessage);
+
+messageInput.addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter") {
+        sendMessage();
+    }
+
+});
+
+
+function sendMessage() {
+
+    if (currentFriend === "") {
+        return;
+    }
+
+    const text = messageInput.value.trim();
+
+    if (text === "") {
+        return;
+    }
+
+    if (!messages[currentFriend]) {
+        messages[currentFriend] = [];
+    }
+
+    messages[currentFriend].push({
+        username: username,
+        text: text
+    });
+
+    messageInput.value = "";
+
+    renderMessages();
+}
+
+
+/* DISPLAY MESSAGES */
+
+function renderMessages() {
+
+    messagesBox.innerHTML = "";
+
+    if (!currentFriend) {
+        return;
+    }
+
+    const chatMessages =
+        messages[currentFriend] || [];
+
+    if (chatMessages.length === 0) {
+
+        messagesBox.innerHTML = `
+            <div class="welcome-message">
+                <div class="big-icon">👋</div>
+                <h2>Start chatting with ${escapeHTML(currentFriend)}</h2>
+                <p>Send your first message!</p>
+            </div>
+        `;
+
+        return;
+    }
+
+    chatMessages.forEach(function(message) {
+
+        const item =
+            document.createElement("div");
+
+        item.className = "chat-message";
+
+        item.innerHTML = `
+            <span class="chat-username">
+                ${escapeHTML(message.username)}
+            </span>
+
+            <span class="chat-time">
+                now
+            </span>
+
+            <div>
+                ${escapeHTML(message.text)}
+            </div>
+        `;
+
+        messagesBox.appendChild(item);
+    });
+
+    messagesBox.scrollTop =
+        messagesBox.scrollHeight;
+}
+
+
+/* VOICE CALL */
+
+document.getElementById("voiceButton")
+    .addEventListener("click", function() {
+
+        if (!currentFriend) {
+            alert("Select a friend first.");
+            return;
+        }
+
+        document.getElementById("callTitle")
+            .textContent = "Calling " + currentFriend;
+
+        document.getElementById("callText")
+            .textContent = "Voice call screen";
+
+        document.getElementById("callPopup")
+            .style.display = "flex";
+    });
+
+
+/* VIDEO CALL */
+
+document.getElementById("videoButton")
+    .addEventListener("click", function() {
+
+        if (!currentFriend) {
+            alert("Select a friend first.");
+            return;
+        }
+
+        document.getElementById("callTitle")
+            .textContent = "Video calling " + currentFriend;
+
+        document.getElementById("callText")
+            .textContent = "Video call screen";
+
+        document.getElementById("callPopup")
+            .style.display = "flex";
+    });
+
+
+/* END CALL */
+
+document.getElementById("endCallButton")
+    .addEventListener("click", function() {
+
+        document.getElementById("callPopup")
+            .style.display = "none";
+    });
+
+
+/* SECURITY */
+
+function escapeHTML(text) {
+
+    const div =
+        document.createElement("div");
+
+    div.textContent = text;
+
+    return div.innerHTML;
+}
+ 
